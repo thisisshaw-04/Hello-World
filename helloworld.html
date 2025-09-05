@@ -2,14 +2,238 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hello World3</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Worldnado</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Libertinus+Keyboard&family=Rubik+Iso&family=Rubik+Puddles&family=TASA+Orbiter:wght@400..800&family=Urbanist:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Clamerine';
+            src: url(ClamerineRegular-4nZ8K.ttf) format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        body {
+            background: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: "Libertinus Keyboard", system-ui;
+            perspective: 1200px;
+            overflow: hidden;
+        }
+
+        .spiral-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            min-width: 400px;
+            min-height: 400px;
+            max-width: 100vw;
+            max-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1200px;
+            overflow: hidden;
+        }
+
+        .name-tag {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .name-tag span {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            font-family: "Rubik Iso", system-ui;
+            font-size: 3vw;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            user-select: none;
+            will-change: transform, color, font-size;
+            pointer-events: auto;
+            color: #111;
+            text-shadow: none;
+        }
+
+        .space {
+            pointer-events: none;
+            min-width: 1.2em;
+        }
+
+        .name-tag span:hover {
+            color: #111 !important;
+            text-shadow: none !important;
+        }
+
+        .name-tag span.italic {
+            font-style: italic;
+        }
+    </style>
 </head>
 
 <body>
-    <h1>Hello, World!</h1>
-    <h1>Hello, World!</h1>
+    <div class="spiral-container">
+        <div class="name-tag" id="nameTag"></div>
+    </div>
+
+    <script>
+        // The text to repeat
+        const baseText = "HELLO WORLD ";
+        const TOTAL_LETTERS = 300;
+
+        // Animation state
+        let animationTime = 0;
+        let lastFrameTime = 0;
+        let deltaTime = 0;
+
+        // Mouse control variables (normalized 0-1) with smooth interpolation
+        let targetMouseX = 0.5;
+        let targetMouseY = 0.5;
+        let currentMouseX = 0.5;
+        let currentMouseY = 0.5;
+
+        // Animation parameters for smooth interpolation
+        const MOUSE_LERP_SPEED = 0.05;
+        const TIME_SCALE = 0.001; // Convert milliseconds to seconds smoothly
+
+        // Listen for mouse movement
+        window.addEventListener('mousemove', e => {
+            targetMouseX = e.clientX / window.innerWidth;
+            targetMouseY = e.clientY / window.innerHeight;
+        });
+
+        // Smooth interpolation function
+        function lerp(start, end, factor) {
+            return start + (end - start) * factor;
+        }
+
+        // Populate the spiral with many letters
+        const nameTag = document.getElementById('nameTag');
+        let letterSpans = [];
+        for (let i = 0; i < TOTAL_LETTERS; i++) {
+            const char = baseText[i % baseText.length];
+            const span = document.createElement('span');
+            span.textContent = char;
+            if (char === " ") span.classList.add('space');
+            nameTag.appendChild(span);
+            letterSpans.push(span);
+        }
+
+        // Frame-based animation with consistent timing
+        function animateTornado(currentTime) {
+            // Calculate delta time for frame-rate independent animation
+            if (lastFrameTime === 0) lastFrameTime = currentTime;
+            deltaTime = currentTime - lastFrameTime;
+            lastFrameTime = currentTime;
+
+            // Update animation time smoothly
+            animationTime += deltaTime * TIME_SCALE;
+
+            // Smooth mouse interpolation
+            currentMouseX = lerp(currentMouseX, targetMouseX, MOUSE_LERP_SPEED);
+            currentMouseY = lerp(currentMouseY, targetMouseY, MOUSE_LERP_SPEED);
+
+            // Smooth animation parameters
+            const spiralRadiusBase = Math.min(window.innerWidth, window.innerHeight) * (0.15 + 0.7 * currentMouseX);
+            const spiralHeight = Math.min(window.innerWidth, window.innerHeight) * (0.15 + 0.7 * currentMouseY);
+            const spiralTurns = 8 + 2 * Math.sin(animationTime * 0.3);
+            const zDepth = 600 + 200 * Math.sin(animationTime * 0.4);
+
+            // Pre-calculate common rotation values to avoid recalculation
+            const spiralRotateY = Math.sin(animationTime * 0.5) * 30;
+            const spiralRotateX = Math.cos(animationTime * 0.4) * 18;
+            const globalPhase = animationTime * 1.2;
+
+            letterSpans.forEach((letter, i) => {
+                if (letter.classList.contains('space')) return;
+
+                // Spiral parameters with smooth progression
+                const t = i / (letterSpans.length - 1);
+                const angle = globalPhase + spiralTurns * 2 * Math.PI * t;
+                const radius = spiralRadiusBase * (0.15 + 0.85 * t);
+
+                // Calculate positions with smooth interpolation
+                const cosAngle = Math.cos(angle);
+                const sinAngle = Math.sin(angle);
+
+                const y = -(t - 0.5) * spiralHeight;
+                const x = -cosAngle * radius;
+                const z = sinAngle * radius;
+
+                // Apply smooth transforms
+                const transformString =
+                    `translate(-50%, -50%) ` +
+                    `rotateY(${spiralRotateY}deg) rotateX(${spiralRotateX}deg) ` +
+                    `translate3d(${x}px, ${y}px, ${z}px) ` +
+                    `rotate(${angle + Math.PI / 2}rad)`;
+
+                letter.style.transform = transformString;
+
+                // Smooth scale animation
+                const depthScale = 1 + (z / (zDepth * 2));
+                const pulseScale = 0.2 * Math.sin(animationTime * 1.5 + i * 0.1);
+                const totalScale = depthScale + pulseScale;
+
+                letter.style.fontSize = `${3 * totalScale}vw`;
+                letter.style.zIndex = Math.round(1000 + z);
+
+                // Smooth gradient transition
+                const shade = Math.round(255 * (1 - t));
+                letter.style.color = `rgb(${shade},${shade},${shade})`;
+            });
+
+            requestAnimationFrame(animateTornado);
+        }
+
+        // Start the animation
+        requestAnimationFrame(animateTornado);
+
+        // Keep click and hover effects with smooth transitions
+        letterSpans.forEach((letter, i) => {
+            let hoverScale = 1;
+            let targetHoverScale = 1;
+
+            letter.addEventListener('click', () => {
+                letter.classList.toggle('italic');
+            });
+
+            letter.addEventListener('mouseenter', () => {
+                targetHoverScale = Math.random() * 0.5 + 1.5; // Random scale between 1.5-2.0
+            });
+
+            letter.addEventListener('mouseleave', () => {
+                targetHoverScale = 1;
+            });
+
+            // Smooth hover effect animation
+            function updateHover() {
+                hoverScale = lerp(hoverScale, targetHoverScale, 0.1);
+                if (Math.abs(hoverScale - targetHoverScale) > 0.01) {
+                    letter.style.fontSize = `${3 * hoverScale}vw`;
+                }
+                requestAnimationFrame(updateHover);
+            }
+            updateHover();
+        });
+    </script>
 </body>
 
 </html>
